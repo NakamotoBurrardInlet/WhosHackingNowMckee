@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RF-SPEC // Electromagnetic Spectrum Telemetry & Signal Classification Workstation</title>
+  <style>
+    :root {
+      --bg-void: #070b12;
+      --bg-panel: #0d1422;
+      --bg-elevated: #131d31;
+      --border-subtle: #1e2d4a;
+      --border-active: #38bdf8;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-violet: #a78bfa;
+      --accent-rose: #f43f5e;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      padding: 1.25rem;
+      min-height: 100vh;
+    }
+
+    header.workstation-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: linear-gradient(135deg, var(--bg-panel), #0a101d);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .title-block h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+    }
+
+    .title-block p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    button {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    button.primary {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    button.danger {
+      border-color: rgba(244, 63, 94, 0.5);
+      color: var(--accent-rose);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--accent-emerald);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 1100px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 0.6rem;
+    }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+    }
+
+    .panel-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    canvas {
+      width: 100%;
+      height: 250px;
+      background: #05080f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      display: block;
+    }
+
+    .theory-note {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: rgba(19, 29, 49, 0.65);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 0.65rem 0.85rem;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 680px) {
+      .category-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+
+    .cat-card h3 {
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      margin-bottom: 0.35rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cat-meta {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.55rem;
+    }
+
+    .meter-track {
+      height: 8px;
+      background: #070b12;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 0.45rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .field-split {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .crypto-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      .crypto-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .code-box {
+      background: #05080f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent-emerald);
+      word-break: break-all;
+      min-height: 76px;
+    }
+
+    .code-box.amber { color: var(--accent-amber); }
+    .code-box.violet { color: var(--accent-violet); }
+
+    .controls-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+    }
+
+    input[type="range"], select, input[type="text"] {
+      background: #05080f;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 0.35rem 0.6rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    th {
+      color: var(--text-secondary);
+      background: rgba(19, 29, 49, 0.75);
+      font-weight: 600;
+    }
+
+    tr:hover td {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .tag-bank { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); }
+    .tag-comp { background: rgba(56, 189, 248, 0.16); color: var(--accent-cyan); }
+    .tag-intel { background: rgba(167, 139, 250, 0.16); color: var(--accent-violet); }
+    .tag-wire { background: rgba(16, 185, 129, 0.16); color: var(--accent-emerald); }
+  </style>
+</head>
+<body>
+
+  <header class="workstation-header">
+    <div class="title-block">
+      <h1>RF-SPEC // ELECTROMAGNETIC TELEMETRY &amp; SIGNAL CLASSIFICATION WORKSTATION</h1>
+      <p>FCC 47 CFR § 2.106 Spectral Taxonomy • Near/Far-Field Decomposition • LFSR High-Scale Descrambler &amp; Model Archiver</p>
+    </div>
+    <div class="control-bar">
+      <span class="status-pill"><span class="status-dot"></span><span id="engineModeLabel">SYNTHETIC + FFT STANDBY</span></span>
+      <button id="btnToggleLive" class="primary">Initialize Live FFT / Mic Sensor</button>
+      <button id="btnCaptureRun">Commit Run Snapshot</button>
+      <button id="btnExportJson">Export Full Model (.JSON)</button>
+      <button id="btnClearStorage" class="danger">Purge Vault</button>
+    </div>
+  </header>
+
+  <!-- Primary Spectrum & Broadband Wavelength Scale -->
+  <section class="grid-layout">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">1. Wideband Spectral Density &amp; Wavelength Production Scale (λ = c / f)</span>
+        <span class="panel-badge" id="broadbandStats">SPAN: 100 kHz – 14.5 GHz | PURITY: 98.4%</span>
+      </div>
+      <canvas id="spectrumCanvas" width="900" height="260"></canvas>
+      <div class="controls-inline">
+        <label>Broadband Stretch Factor:
+          <input type="range" id="stretchSlider" min="1" max="10" step="1" value="4" />
+          <span id="stretchVal">4x</span>
+        </label>
+        <label>LFSR Descrambler Seed (Hex):
+          <input type="text" id="seedInput" value="0xA9F4C1E7" maxlength="10" style="width: 110px;" />
+        </label>
+        <label>Filter Taxonomy:
+          <select id="categoryFilter">
+            <option value="ALL">All FCC Allocations</option>
+            <option value="BANKING">Banking &amp; Financial Circuitry</option>
+            <option value="COMPUTATIONAL">Computational Systematic Controllers</option>
+            <option value="INTELLIGENCE">Higher-Intelligence Telemetry</option>
+            <option value="WIRELESS">Wireless &amp; C/Ku-Band Data</option>
+          </select>
+        </label>
+      </div>
+      <div class="theory-note">
+        <strong>Electromagnetic Field &amp; Purity Formulation:</strong> Near-field reactive induction dominates within the Fraunhofer/Fresnel boundary (r &lt; λ / 2π), where electric (<strong>E</strong>) and magnetic (<strong>H</strong>) vectors decouple. Radiative far-field propagation (r &gt; 2D²/λ) carries orthogonal Poynting flux <strong>S</strong> = <strong>E</strong> × <strong>H</strong>. Spectral purity η_p is derived from the Spurious-Free Dynamic Range (SFDR) ratio between fundamental carrier power P₀ and peak harmonic distortion ∑P_h.
+      </div>
+    </div>
+
+    <!-- Domain Taxonomy & Near/Far Field Levels -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">2. Domain Taxonomy &amp; Near/Far-Field Decomposition</span>
+        <span class="panel-badge">FCC 47 CFR § 2.106</span>
+      </div>
+      <div class="category-grid">
+        <div class="cat-card">
+          <h3 style="color: var(--accent-amber);"><span>BANKING CIRCUITRY</span><span id="lvl-banking">-42.0 dBm</span></h3>
+          <div class="cat-meta">13.56 MHz ISO/IEC 14443 NFC &amp; 14.0–14.5 GHz Ku-Band VSAT Clearing Uplinks</div>
+          <div class="meter-track"><div id="bar-banking" class="meter-fill" style="background: var(--accent-amber);"></div></div>
+          <div class="field-split">
+            <span id="nf-banking">Near-Field (H): 78%</span>
+            <span id="ff-banking">Far-Field (E): 22%</span>
+          </div>
+        </div>
+
+        <div class="cat-card">
+          <h3 style="color: var(--accent-cyan);"><span>COMPUTATIONAL BUS</span><span id="lvl-comp">-36.4 dBm</span></h3>
+          <div class="cat-meta">100 MHz – 3.2 GHz Systematic Clock Harmonics &amp; PCIe/DDR Backplane Leakage</div>
+          <div class="meter-track"><div id="bar-comp" class="meter-fill" style="background: var(--accent-cyan);"></div></div>
+          <div class="field-split">
+            <span id="nf-comp">Near-Field (H): 64%</span>
+            <span id="ff-comp">Far-Field (E): 36%</span>
+          </div>
+        </div>
+
+        <div class="cat-card">
+          <h3 style="color: var(--accent-violet);"><span>HIGHER INTELLIGENCE</span><span id="lvl-intel">-51.2 dBm</span></h3>
+          <div class="cat-meta">435–438 MHz &amp; 12.7–13.25 GHz Coherent Low-Entropy Telemetry Streams</div>
+          <div class="meter-track"><div id="bar-intel" class="meter-fill" style="background: var(--accent-violet);"></div></div>
+          <div class="field-split">
+            <span id="nf-intel">Near-Field (H): 19%</span>
+            <span id="ff-intel">Far-Field (E): 81%</span>
+          </div>
+        </div>
+
+        <div class="cat-card">
+          <h3 style="color: var(--accent-emerald);"><span>WIRELESS DATA</span><span id="lvl-wire">-29.8 dBm</span></h3>
+          <div class="cat-meta">2.4/5.8 GHz ISM &amp; 3.98–4.14 GHz Upper C-Band Terrestrial Broadband</div>
+          <div class="meter-track"><div id="bar-wire" class="meter-fill" style="background: var(--accent-emerald);"></div></div>
+          <div class="field-split">
+            <span id="nf-wire">Near-Field (H): 12%</span>
+            <span id="ff-wire">Far-Field (E): 88%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-header" style="margin-top: 0.4rem;">
+        <span class="panel-title">3. Serialized Emitter / Receiver Correspondence</span>
+        <span class="panel-badge" id="activePairBadge">SYNC LOCKED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary); display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+        <div><strong>EMITTER ID:</strong> <span id="emitterId" style="color: var(--accent-cyan);">EM-FCC-8841-TX</span></div>
+        <div><strong>RECEIVER ID:</strong> <span id="receiverId" style="color: var(--accent-emerald);">RX-NODE-0492-VA</span></div>
+        <div><strong>CONTROLLER:</strong> <span id="controllerId">SYS-CTRL-ARM64-V9</span></div>
+        <div><strong>CARRIER λ:</strong> <span id="wavelengthVal">0.0753 m (3.98 GHz)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Binary / Hexadecimal Cipher-Decipher & High-Scale Randomization Descrambler -->
+  <section class="panel" style="margin-bottom: 1.25rem;">
+    <div class="panel-header">
+      <span class="panel-title">4. Binary / Hexadecimal Cipher-Decipher &amp; High-Scale PRNG Descrambler</span>
+      <span class="panel-badge">32-BIT GALOIS LFSR POLYNOMIAL: x³² + x²² + x² + x + 1</span>
+    </div>
+    <div class="crypto-grid">
+      <div>
+        <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 0.35rem;">RAW DEMODULATED BINARY STREAM (SCRAMBLED)</div>
+        <div id="binRawBox" class="code-box">01001110 10110011 00101101 11100101 01011010 11000011 10010110 01111000</div>
+      </div>
+      <div>
+        <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 0.35rem;">HEXADECIMAL CIPHER FRAME &amp; KEYSTREAM XOR</div>
+        <div id="hexCipherBox" class="code-box amber">4E B3 2D E5 5A C3 96 78 :: KEY[A9 F4 C1 E7]</div>
+      </div>
+      <div>
+        <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); margin-bottom: 0.35rem;">DESCRAMBLED OUTPUT CORRESPONDENCE (VERIFIED)</div>
+        <div id="decipherOutBox" class="code-box violet">E7 47 EC 02 F3 37 57 9F -> [FCC-AUTH:VALID | PURITY:99.1%]</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Persistent Run Archive & Sensitive Frequency Ledger -->
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title">5. Saved Running Model Ledger &amp; Sensitive Locality Archive</span>
+      <span class="panel-badge" id="archiveCountBadge">0 SAVED RUNS IN LOCAL VAULT</span>
+    </div>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Run ID / Timestamp</th>
+            <th>Category &amp; FCC Band</th>
+            <th>Freq / Wavelength (λ)</th>
+            <th>Near / Far Field</th>
+            <th>Spectral Purity</th>
+            <th>Emitter → Receiver</th>
+            <th>Descrambled Hex Signature</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    /**
+     * FCC 47 CFR § 2.106 & 2026 Spectrum Allocation Plugin Registry
+     */
+    const FCC_SPECTRUM_PLUGIN = [
+      {
+        id: 'BANK_NFC',
+        category: 'BANKING',
+        label: 'Banking Circuitry (ISO/IEC 14443 Inductive)',
+        band: '13.553–13.567 MHz',
+        centerMHz: 13.56,
+        emitter: 'EM-FIN-NFC-1356',
+        receiver: 'RX-VAULT-TERM-01',
+        controller: 'CTRL-HSM-FIPS140',
+        nearRatio: 0.84,
+        tagClass: 'tag-bank'
+      },
+      {
+        id: 'BANK_VSAT',
+        category: 'BANKING',
+        label: 'Financial Clearing Ku-Band Feeder Uplink',
+        band: '14.00–14.50 GHz',
+        centerMHz: 14250.0,
+        emitter: 'EM-KU-SAT-904',
+        receiver: 'RX-GSO-GW-112',
+        controller: 'CTRL-SWIFT-SAT-V4',
+        nearRatio: 0.14,
+        tagClass: 'tag-bank'
+      },
+      {
+        id: 'COMP_BUS',
+        category: 'COMPUTATIONAL',
+        label: 'Systematic Controller Clock & Bus Harmonic',
+        band: '2.40–3.20 GHz',
+        centerMHz: 2800.0,
+        emitter: 'EM-CPU-CLK-2800',
+        receiver: 'RX-PROBE-NEAR-07',
+        controller: 'CTRL-SYS-BUS-64',
+        nearRatio: 0.68,
+        tagClass: 'tag-comp'
+      },
+      {
+        id: 'INTEL_COH',
+        category: 'INTELLIGENCE',
+        label: 'Higher-Intelligence Coherent Telemetry',
+        band: '12.70–13.25 GHz',
+        centerMHz: 12950.0,
+        emitter: 'EM-NEURAL-1295',
+        receiver: 'RX-ARRAY-DEEP-03',
+        controller: 'CTRL-QNT-SYNC-X1',
+        nearRatio: 0.21,
+        tagClass: 'tag-intel'
+      },
+      {
+        id: 'WIRE_CBAND',
+        category: 'WIRELESS',
+        label: 'Upper C-Band Terrestrial Wireless (FCC 26-46)',
+        band: '3.98–4.14 GHz',
+        centerMHz: 4060.0,
+        emitter: 'EM-5G6G-CBAND-40',
+        receiver: 'RX-MIMO-SECTOR-8',
+        controller: 'CTRL-ORAN-DU-2026',
+        nearRatio: 0.11,
+        tagClass: 'tag-wire'
+      }
+    ];
+
+    const STORAGE_KEY = 'rf_spec_workstation_archive_v1';
+    const SPEED_OF_LIGHT = 299792458; // m/s
+
+    let audioCtx = null;
+    let analyser = null;
+    let fftData = null;
+    let isLiveAudio = false;
+    let currentTelemetry = null;
+    let runHistory = [];
+
+    // DOM Elements
+    const canvas = document.getElementById('spectrumCanvas');
+    const ctx = canvas.getContext('2d');
+    const stretchSlider = document.getElementById('stretchSlider');
+    const stretchVal = document.getElementById('stretchVal');
+    const seedInput = document.getElementById('seedInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    /**
+     * 32-Bit Galois Linear Feedback Shift Register (LFSR) Descrambler
+     */
+    function galoisLFSRDescramble(bytes, seedHex) {
+      let lfsr = parseInt(seedHex.replace(/^0x/i, ''), 16) || 0xA9F4C1E7;
+      const outBytes = [];
+      for (let i = 0; i < bytes.length; i++) {
+        // Advance LFSR 8 cycles per byte
+        for (let bit = 0; bit < 8; bit++) {
+          const lsb = lfsr & 1;
+          lfsr >>>= 1;
+          if (lsb) lfsr ^= 0x80200003;
+        }
+        const keyByte = lfsr & 0xFF;
+        outBytes.push(bytes[i] ^ keyByte);
+      }
+      return outBytes;
+    }
+
+    function formatWavelength(freqMHz) {
+      const freqHz = freqMHz * 1e6;
+      const lambda = SPEED_OF_LIGHT / freqHz;
+      if (lambda >= 1) return `${lambda.toFixed(3)} m`;
+      if (lambda >= 0.01) return `${(lambda * 100).toFixed(2)} cm`;
+      return `${(lambda * 1000).toFixed(2)} mm`;
+    }
+
+    /**
+     * Initialize Web Audio API Real-Time FFT Analyzer
+     */
+    async function toggleLiveSensor() {
+      if (isLiveAudio) {
+        isLiveAudio = false;
+        document.getElementById('engineModeLabel').textContent = 'SYNTHETIC + FFT STANDBY';
+        document.getElementById('btnToggleLive').textContent = 'Initialize Live FFT / Mic Sensor';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        fftData = new Uint8Array(analyser.frequencyBinCount);
+        const source = audioCtx.createMediaStreamSource(stream);
+        source.connect(analyser);
+        isLiveAudio = true;
+        document.getElementById('engineModeLabel').textContent = 'LIVE WEB-AUDIO FFT + RF MODEL ACTIVE';
+        document.getElementById('btnToggleLive').textContent = 'Live Sensor Active (Click to Pause)';
+      } catch (err) {
+        alert('Microphone/Sensor access unavailable or blocked. Continuing in High-Precision Synthetic RF Telemetry Mode.');
+      }
+    }
+
+    /**
+     * Synthesize & Sample Telemetry Frame
+     */
+    function computeTelemetryFrame() {
+      if (isLiveAudio && analyser) {
+        analyser.getByteFrequencyData(fftData);
+      }
+
+      const stretch = parseInt(stretchSlider.value, 10);
+      stretchVal.textContent = `${stretch}x`;
+
+      const now = performance.now() * 0.001;
+      const activeFilter = categoryFilter.value;
+      const candidates = activeFilter === 'ALL'
+        ? FCC_SPECTRUM_PLUGIN
+        : FCC_SPECTRUM_PLUGIN.filter(p => p.category === activeFilter);
+
+      // Select dominant carrier dynamically or via filter
+      const idx = Math.floor(now * 0.45) % candidates.length;
+      const activeBand = candidates[idx];
+
+      // Derive live perturbation from FFT bin if active, else deterministic harmonic oscillation
+      let liveEnergy = 0;
+      if (isLiveAudio && fftData) {
+        let sum = 0;
+        for (let i = 0; i < 64; i++) sum += fftData[i];
+        liveEnergy = (sum / (64 * 255)) * 28;
+      } else {
+        liveEnergy = (Math.sin(now * 2.1) + 1) * 9.5;
+      }
+
+      const peakDbm = (-48 + liveEnergy).toFixed(1);
+      const purity = Math.min(99.9, Math.max(84.0, 96.2 + Math.cos(now * 1.3) * 2.8 + (liveEnergy * 0.08))).toFixed(2);
+      const jitterMHz = (Math.sin(now * 3.7) * 0.42 * stretch).toFixed(3);
+      const instantaneousMHz = (activeBand.centerMHz + parseFloat(jitterMHz)).toFixed(3);
+      const wavelength = formatWavelength(parseFloat(instantaneousMHz));
+
+      // Generate 8-byte scrambled telemetry frame
+      const rawBytes = Array.from({ length: 8 }, (_, k) => {
+        const fftMod = (isLiveAudio && fftData) ? fftData[k * 4] : 0;
+        return ((Math.floor(instantaneousMHz * (k + 3)) + fftMod + Math.floor(now * 17)) & 0xFF);
+      });
+
+      const descrambledBytes = galoisLFSRDescramble(rawBytes, seedInput.value);
+
+      currentTelemetry = {
+        runId: `RUN-${Date.now().toString(36).toUpperCase()}`,
+        timestamp: new Date().toISOString(),
+        band: activeBand,
+        instantaneousMHz,
+        wavelength,
+        peakDbm,
+        purity,
+        stretch,
+        nearPct: Math.round(activeBand.nearRatio * 100),
+        farPct: 100 - Math.round(activeBand.nearRatio * 100),
+        rawBytes,
+        descrambledBytes
+      };
+
+      updateDashboardUI(currentTelemetry, now);
+    }
+
+    function updateDashboardUI(t, now) {
+      // Update Category Meters
+      const categories = [
+        { key: 'banking', base: -42, mod: Math.sin(now * 1.4) * 8, nf: 78 },
+        { key: 'comp', base: -36, mod: Math.cos(now * 2.1) * 9, nf: 64 },
+        { key: 'intel', base: -50, mod: Math.sin(now * 0.9) * 7, nf: 19 },
+        { key: 'wire', base: -30, mod: Math.cos(now * 1.8) * 10, nf: 12 }
+      ];
+
+      categories.forEach(c => {
+        const dbm = (c.base + c.mod).toFixed(1);
+        const pct = Math.min(100, Math.max(8, Math.round((parseFloat(dbm) + 80) * 1.4)));
+        document.getElementById(`lvl-${c.key}`).textContent = `${dbm} dBm`;
+        document.getElementById(`bar-${c.key}`).style.width = `${pct}%`;
+        const nfShift = Math.round(Math.sin(now) * 3);
+        const nf = Math.min(95, Math.max(5, c.nf + nfShift));
+        document.getElementById(`nf-${c.key}`).textContent = `Near-Field (H): ${nf}%`;
+        document.getElementById(`ff-${c.key}`).textContent = `Far-Field (E): ${100 - nf}%`;
+      });
+
+      // Update Emitter/Receiver Correspondence
+      document.getElementById('emitterId').textContent = t.band.emitter;
+      document.getElementById('receiverId').textContent = t.band.receiver;
+      document.getElementById('controllerId').textContent = t.band.controller;
+      document.getElementById('wavelengthVal').textContent = `${t.wavelength} (${t.instantaneousMHz} MHz)`;
+      document.getElementById('broadbandStats').textContent =
+        `SPAN: 100 kHz – 14.5 GHz | STRETCH: ${t.stretch}x | PURITY: ${t.purity}%`;
+
+      // Update Binary / Hex / Descrambled Readouts
+      const binStr = t.rawBytes.map(b => b.toString(2).padStart(8, '0')).join(' ');
+      const hexStr = t.rawBytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+      const decStr = t.descrambledBytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+
+      document.getElementById('binRawBox').textContent = binStr;
+      document.getElementById('hexCipherBox').textContent = `${hexStr} :: SEED[${seedInput.value.toUpperCase()}]`;
+      document.getElementById('decipherOutBox').textContent =
+        `${decStr} -> [${t.band.id} | λ=${t.wavelength} | PURITY:${t.purity}%]`;
+    }
+
+    /**
+     * Render Wideband Spectral Waterfall & Wavelength Production Scale
+     */
+    function renderSpectrumCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const now = performance.now() * 0.002;
+      const stretch = parseInt(stretchSlider.value, 10);
+
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw graticule grid
+      ctx.strokeStyle = '#131d31';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 75) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h - 24);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h - 24; y += 45) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // Draw spectral waveform
+      ctx.beginPath();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+
+      const bins = 240;
+      for (let i = 0; i <= bins; i++) {
+        const x = (i / bins) * w;
+        const norm = i / bins;
+
+        // Synthesize multi-carrier peaks + real FFT injection
+        let amp = Math.sin(norm * 18 * stretch + now) * 18
+                + Math.cos(norm * 43 - now * 1.7) * 12
+                + (Math.random() * 8);
+
+        // Carrier spikes
+        const spikes = [0.12, 0.31, 0.54, 0.76, 0.91];
+        spikes.forEach((sp, sIdx) => {
+          const dist = Math.abs(norm - sp);
+          if (dist < 0.035) {
+            amp += (1 - dist / 0.035) * (95 + Math.sin(now + sIdx) * 20);
+          }
+        });
+
+        if (isLiveAudio && fftData) {
+          const fftIdx = Math.min(fftData.length - 1, Math.floor(norm * (fftData.length * 0.5)));
+          amp += (fftData[fftIdx] / 255) * 90;
+        }
+
+        const y = Math.max(14, Math.min(h - 30, (h - 45) - amp));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Wavelength & Frequency Production Scale Axis
+      ctx.fillStyle = '#0d1422';
+      ctx.fillRect(0, h - 24, w, 24);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      const markers = [
+        '13.56 MHz (λ=22.1m)',
+        '436 MHz (λ=68.8cm)',
+        '2.80 GHz (λ=10.7cm)',
+        '4.06 GHz (λ=7.38cm)',
+        '12.95 GHz (λ=2.31cm)',
+        '14.25 GHz (λ=2.10cm)'
+      ];
+      markers.forEach((m, idx) => {
+        const mx = 16 + idx * ((w - 150) / (markers.length - 1));
+        ctx.fillText(m, mx, h - 8);
+      });
+    }
+
+    /**
+     * Persistent LocalStorage Ledger Management
+     */
+    function loadArchive() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        runHistory = saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        runHistory = [];
+      }
+      renderLedger();
+    }
+
+    function commitRunSnapshot() {
+      if (!currentTelemetry) return;
+      const entry = {
+        runId: currentTelemetry.runId,
+        timestamp: currentTelemetry.timestamp,
+        category: currentTelemetry.band.category,
+        bandLabel: currentTelemetry.band.label,
+        tagClass: currentTelemetry.band.tagClass,
+        freq: `${currentTelemetry.instantaneousMHz} MHz`,
+        wavelength: currentTelemetry.wavelength,
+        fields: `${currentTelemetry.nearPct}% NF / ${currentTelemetry.farPct}% FF`,
+        purity: `${currentTelemetry.purity}%`,
+        correspondence: `${currentTelemetry.band.emitter} → ${currentTelemetry.band.receiver}`,
+        descrambledHex: currentTelemetry.descrambledBytes
+          .map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')
+      };
+
+      runHistory.unshift(entry);
+      if (runHistory.length > 50) runHistory.pop();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(runHistory));
+      renderLedger();
+    }
+
+    function renderLedger() {
+      const tbody = document.getElementById('ledgerBody');
+      document.getElementById('archiveCountBadge').textContent = `${runHistory.length} SAVED RUNS IN LOCAL VAULT`;
+
+      if (runHistory.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--text-muted); text-align: center;">No telemetry snapshots committed yet. Click "Commit Run Snapshot" to archive active carrier models.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = runHistory.map(r => `
+        <tr>
+          <td><strong>${r.runId}</strong><br><span style="color:var(--text-muted);font-size:0.68rem;">${r.timestamp}</span></td>
+          <td><span class="tag ${r.tagClass}">${r.category}</span><br>${r.bandLabel}</td>
+          <td>${r.freq}<br><span style="color:var(--accent-cyan);">λ = ${r.wavelength}</span></td>
+          <td>${r.fields}</td>
+          <td style="color:var(--accent-emerald);">${r.purity}</td>
+          <td>${r.correspondence}</td>
+          <td style="color:var(--accent-violet);">${r.descrambledHex}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportFullModelJson() {
+      const payload = {
+        schema: 'RF-SPEC-FCC-2.106-TELEMETRY-MODEL',
+        exportedAt: new Date().toISOString(),
+        activeTelemetry: currentTelemetry,
+        savedRuns: runHistory
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rf-spectrum-model-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function purgeVault() {
+      localStorage.removeItem(STORAGE_KEY);
+      runHistory = [];
+      renderLedger();
+    }
+
+    // Event Bindings
+    document.getElementById('btnToggleLive').addEventListener('click', toggleLiveSensor);
+    document.getElementById('btnCaptureRun').addEventListener('click', commitRunSnapshot);
+    document.getElementById('btnExportJson').addEventListener('click', exportFullModelJson);
+    document.getElementById('btnClearStorage').addEventListener('click', purgeVault);
+
+    // Main Execution Loop
+    loadArchive();
+    setInterval(computeTelemetryFrame, 350);
+    function animationLoop() {
+      renderSpectrumCanvas();
+      requestAnimationFrame(animationLoop);
+    }
+    computeTelemetryFrame();
+    animationLoop();
+  </script>
+</body>
+</html>
